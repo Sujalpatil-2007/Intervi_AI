@@ -10,6 +10,7 @@ import {
   Sun,
 } from "lucide-react";
 import toast from "react-hot-toast";
+import { useAuth } from "../../context/AuthContext";
 
 import api from "../../api/axios";
 import { useTheme } from "../../context/ThemeContext";
@@ -17,6 +18,7 @@ import { useTheme } from "../../context/ThemeContext";
 function RegisterPage() {
   const navigate = useNavigate();
   const { theme, toggleTheme } = useTheme();
+  const { refreshUser } = useAuth();
 
   const [form, setForm] = useState({
     fullName: "",
@@ -50,23 +52,35 @@ function RegisterPage() {
     }
 
     if (form.password.length < 6) {
-      toast.error("Password must be at least 6 characters.");
+      toast.error("Passwords must be at least 6 characters.");
       return;
     }
 
     try {
       setLoading(true);
 
-      const response = await api.post("/auth/register", {
+      // 1. Register user (backend already creates JWT cookie)
+      await api.post("/auth/register", {
         fullName: form.fullName.trim(),
         email: form.email.trim(),
         password: form.password,
       });
 
-      toast.success(response?.data?.message || "Account created successfully.");
+      // 2. Fetch authenticated user and update AuthContext
+      const loggedInUser = await refreshUser();
 
-      navigate("/login");
+      if (!loggedInUser) {
+        toast.error("Account created. Please log in.");
+        navigate("/login", { replace: true });
+        return;
+      }
+
+      // 3. Redirect to dashboard
+      toast.success("Account created successfully!");
+      navigate("/dashboard", { replace: true });
     } catch (error) {
+      console.error("Registration Error:", error);
+
       toast.error(
         error?.response?.data?.message || "Unable to create your account.",
       );

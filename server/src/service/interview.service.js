@@ -296,11 +296,10 @@ const finishInterview = async ({ interviewId, userId }) => {
 };
 
 //Overall data of interview
-const evaluateInterview = async ({
-  interviewId,
-  userId,
-}) => {
-  // Find interview
+
+// Overall data of interview
+const evaluateInterview = async ({ interviewId, userId }) => {
+  // 1. Find interview belonging to current user
   const interview = await Interview.findOne({
     _id: interviewId,
     user: userId,
@@ -312,21 +311,33 @@ const evaluateInterview = async ({
     throw error;
   }
 
-  // Interview must be completed
+  // 2. Interview must be completed
   if (interview.status !== "completed") {
-    const error = new Error(
-      "Complete the interview before evaluation."
-    );
+    const error = new Error("Complete the interview before evaluation.");
     error.statusCode = 400;
     throw error;
   }
 
-  // Load questions
+  // 3. Check for an existing evaluation BEFORE calling Gemini
+  const existingEvaluation = await InterviewEvaluation.findOne({
+    interview: interview._id,
+  });
+
+  if (existingEvaluation) {
+    console.log("Existing interview evaluation found. Skipping Gemini.");
+
+    return {
+      interview,
+      evaluation: existingEvaluation,
+    };
+  }
+
+  // 4. Load questions
   const questions = await Question.find({
     interview: interviewId,
   }).sort({ order: 1 });
 
-  // Load answers
+  // 5. Load answers
   const answers = await Answer.find({
     interview: interviewId,
   });
@@ -337,56 +348,33 @@ const evaluateInterview = async ({
     throw error;
   }
 
-  // Build Gemini prompt
+  // 6. Build Gemini prompt
   const prompt = buildEvaluationPrompt({
     interview,
     questions,
     answers,
   });
 
-  // Evaluate with Gemini
+  // 7. Generate evaluation using Gemini
   const evaluation = await evaluateWithGemini(prompt);
 
-  // Check if evaluation already exists
-  let interviewEvaluation = await InterviewEvaluation.findOne({
+  // 8. Save evaluation in MongoDB
+  const interviewEvaluation = await InterviewEvaluation.create({
     interview: interview._id,
+    overallScore: evaluation.overallScore,
+    overallFeedback: evaluation.overallFeedback,
+    strengths: evaluation.strengths || [],
+    weaknesses: evaluation.weaknesses || [],
+    questionEvaluations: evaluation.questionEvaluations || [],
   });
 
-  if (!interviewEvaluation) {
-    interviewEvaluation = await InterviewEvaluation.create({
-      interview: interview._id,
-      overallScore: evaluation.overallScore,
-      overallFeedback: evaluation.overallFeedback,
-      strengths: evaluation.strengths || [],
-      weaknesses: evaluation.weaknesses || [],
-      questionEvaluations:
-        evaluation.questionEvaluations || [],
-    });
-  } else {
-    interviewEvaluation.overallScore =
-      evaluation.overallScore;
-
-    interviewEvaluation.overallFeedback =
-      evaluation.overallFeedback;
-
-    interviewEvaluation.strengths =
-      evaluation.strengths || [];
-
-    interviewEvaluation.weaknesses =
-      evaluation.weaknesses || [];
-
-    interviewEvaluation.questionEvaluations =
-      evaluation.questionEvaluations || [];
-
-    await interviewEvaluation.save();
-  }
-
-  // Update interview summary
+  // 9. Update interview summary
   interview.score = evaluation.overallScore;
   interview.feedback = evaluation.overallFeedback;
 
   await interview.save();
 
+  // 10. Return result
   return {
     interview,
     evaluation: interviewEvaluation,
@@ -394,10 +382,7 @@ const evaluateInterview = async ({
 };
 
 // Get Interview Evaluation
-const getInterviewEvaluation = async ({
-  interviewId,
-  userId,
-}) => {
+const getInterviewEvaluation = async ({ interviewId, userId }) => {
   // Verify interview belongs to current user
   const interview = await Interview.findOne({
     _id: interviewId,

@@ -24,23 +24,30 @@ function LoginForm() {
 
   const loginMutation = useLogin();
 
-  const onSubmit = async (formData) => {
-    try {
-      await loginMutation.mutateAsync(formData);
+  
+const onSubmit = async (formData) => {
+  try {
+    await loginMutation.mutateAsync(formData);
 
-      await refreshUser();
+    const user = await refreshUser();
 
-      toast.success("Login successful.");
-
-      navigate(from, {
-        replace: true,
-      });
-    } catch (error) {
-      toast.error(
-        error?.response?.data?.message || "Invalid email or password.",
-      );
+    if (!user) {
+      toast.error("Login succeeded, but your session could not be verified.");
+      return;
     }
-  };
+
+    toast.success("Login successful.");
+
+    navigate(from, {
+      replace: true,
+    });
+  } catch (error) {
+    toast.error(
+      error?.response?.data?.message || "Invalid email or password.",
+    );
+  }
+};
+
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">

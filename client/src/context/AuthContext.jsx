@@ -1,4 +1,12 @@
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
+
 import { getCurrentUser } from "../api/auth.api";
 
 const AuthContext = createContext(null);
@@ -7,18 +15,18 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [isInitializing, setIsInitializing] = useState(true);
 
-  const refreshUser = async () => {
+  const refreshUser = useCallback(async () => {
     try {
       const response = await getCurrentUser();
+      const currentUser = response.user || null;
 
-      setUser(response.user || response.data || null);
-
-      return response.user || response.data || null;
+      setUser(currentUser);
+      return currentUser;
     } catch (error) {
       setUser(null);
       return null;
     }
-  };
+  }, []);
 
   useEffect(() => {
     async function initialize() {
@@ -27,11 +35,11 @@ export function AuthProvider({ children }) {
     }
 
     initialize();
-  }, []);
+  }, [refreshUser]);
 
-  const clearUser = () => {
+  const clearUser = useCallback(() => {
     setUser(null);
-  };
+  }, []);
 
   const value = useMemo(
     () => ({
@@ -42,7 +50,7 @@ export function AuthProvider({ children }) {
       isAuthenticated: !!user,
       isInitializing,
     }),
-    [user, isInitializing],
+    [user, clearUser, refreshUser, isInitializing],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -9,5 +9,14 @@ export function useInterviewEvaluation(interviewId) {
     queryFn: () => getInterviewEvaluation(interviewId),
     enabled: Boolean(interviewId),
     staleTime: 5 * 60 * 1000,
+
+    // Don't retry when the evaluation doesn't exist.
+    retry: (failureCount, error) => {
+      const status = error?.response?.status;
+
+      if (status === 404) return false;
+
+      return failureCount < 2;
+    },
   });
 }

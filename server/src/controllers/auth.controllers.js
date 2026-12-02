@@ -6,6 +6,16 @@ const jwt = require("jsonwebtoken");
  * - POST /api/auth/register
  */
 
+const isProduction = process.env.NODE_ENV === "production";
+
+const authCookieOptions = {
+  httpOnly: true,
+  secure: isProduction,
+  sameSite: isProduction ? "none" : "lax",
+  path: "/",
+  maxAge: 3 * 24 * 60 * 60 * 1000,
+};
+
 async function userRegisterController(req, res) {
   try {
     const {
@@ -50,12 +60,7 @@ async function userRegisterController(req, res) {
       expiresIn: "3d",
     });
 
-    res.cookie("token", token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "strict",
-      maxAge: 3 * 24 * 60 * 60 * 1000, // 3 days
-    });
+    res.cookie("token", token, authCookieOptions);
 
     res.status(201).json({
       success: true,
@@ -119,12 +124,7 @@ async function userLoginController(req, res) {
       expiresIn: "3d",
     });
 
-    res.cookie("token", token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "strict",
-      maxAge: 3 * 24 * 60 * 60 * 1000, // 3 days
-    });
+    res.cookie("token", token, authCookieOptions);
 
     res.status(200).json({
       success: true,
@@ -159,8 +159,9 @@ async function userLogoutController(req, res) {
   try {
     res.clearCookie("token", {
       httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "strict",
+      secure: isProduction,
+      sameSite: isProduction ? "none" : "lax",
+      path: "/",
     });
 
     return res.status(200).json({

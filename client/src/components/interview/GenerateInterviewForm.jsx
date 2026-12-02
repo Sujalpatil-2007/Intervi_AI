@@ -100,7 +100,7 @@ function GenerateInterviewForm({ onSubmit, isSubmitting = false }) {
               message: "Target role must not exceed 100 characters.",
             },
           })}
-          className="w-full dark:bg-slate-700 dark:border-slate-800 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:cursor-not-allowed disabled:bg-slate-100"
+          className="w-full dark:text-white dark:bg-slate-700 dark:border-slate-800 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:cursor-not-allowed disabled:bg-slate-100"
         />
 
         {errors.targetRole && (
@@ -137,7 +137,9 @@ function GenerateInterviewForm({ onSubmit, isSubmitting = false }) {
               />
 
               <div className="h-full rounded-xl border border-slate-200 dark:border-slate-700 p-4 transition peer-checked:border-blue-500 dark:peer-checked:border-slate-50/50 dark:peer-checked:bg-slate-700 dark:hover:border-slate-50/50 peer-checked:bg-blue-50 hover:border-slate-300">
-                <p className="font-semibold dark:text-white text-slate-900">{option.label}</p>
+                <p className="font-semibold dark:text-white text-slate-900">
+                  {option.label}
+                </p>
 
                 <p className="mt-1 text-xs dark:text-slate-50/50 leading-5 text-slate-500">
                   {option.description}

@@ -183,7 +183,10 @@ async function userLogoutController(req, res) {
  * - GET /api/auth/me
  */
 
+
 async function getCurrentUserController(req, res) {
+  res.set("Cache-Control", "no-store");
+
   const user = req.user;
 
   return res.status(200).json({

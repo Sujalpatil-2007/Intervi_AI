@@ -3,6 +3,12 @@ const User = require("../models/user.model");
 
 async function protect(req, res, next) {
   try {
+    console.log("Auth request:", req.originalUrl);
+    console.log(
+      "Auth cookie present:",
+      Boolean(req.cookies?.token)
+    );
+
     let token;
 
     // Token from cookies

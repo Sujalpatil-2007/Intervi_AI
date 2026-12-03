@@ -7,6 +7,7 @@ import { useAuth } from "../../hooks/useAuth";
 
 import Button from "../ui/Button";
 import Input from "../ui/Input";
+import { useState } from "react";
 
 function LoginForm() {
   const navigate = useNavigate();
@@ -15,6 +16,7 @@ function LoginForm() {
   const { refreshUser } = useAuth();
 
   const from = location.state?.from?.pathname || "/dashboard";
+  const [debugMessage, setDebugMessage] = useState("");
 
   const {
     register,
@@ -25,28 +27,40 @@ function LoginForm() {
   const loginMutation = useLogin();
 
   
+
 const onSubmit = async (formData) => {
   try {
-    await loginMutation.mutateAsync(formData);
+    const loginResponse = await loginMutation.mutateAsync(formData);
+
+    console.log("Login response:", loginResponse);
 
     const user = await refreshUser();
 
+    console.log("User after refresh:", user);
+
     if (!user) {
-      toast.error("Login succeeded, but your session could not be verified.");
-      return;
-    }
+  setDebugMessage(
+    "Login API succeeded, but /auth/me returned no user. Check the session cookie.",
+  );
+
+  toast.error("Login succeeded, but your session could not be verified.");
+  return;
+}
+
+setDebugMessage("Session verified successfully.");
 
     toast.success("Login successful.");
 
-    navigate(from, {
-      replace: true,
-    });
+    navigate(from, { replace: true });
   } catch (error) {
+    console.log("Login error:", error?.response?.data);
+
     toast.error(
       error?.response?.data?.message || "Invalid email or password.",
     );
   }
 };
+
 
 
   return (
@@ -78,6 +92,11 @@ const onSubmit = async (formData) => {
       <Button type="submit" loading={loginMutation.isPending}>
         Login
       </Button>
+      {debugMessage && (
+  <p className="text-sm text-red-500 wrap-break-word">
+    {debugMessage}
+  </p>
+)}
     </form>
   );
 }

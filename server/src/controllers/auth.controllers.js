@@ -125,6 +125,7 @@ async function userLoginController(req, res) {
     });
 
     res.cookie("token", token, authCookieOptions);
+    console.log("Login cookie set for response");
 
     res.status(200).json({
       success: true,
@@ -138,7 +139,6 @@ async function userLoginController(req, res) {
         experienceLevel: user.experienceLevel,
         skills: user.skills,
       },
-      token,
     });
   } catch (err) {
     console.error(err);
@@ -185,6 +185,7 @@ async function userLogoutController(req, res) {
 
 
 async function getCurrentUserController(req, res) {
+  console.log("Current user endpoint reached");
   res.set("Cache-Control", "no-store");
 
   const user = req.user;
